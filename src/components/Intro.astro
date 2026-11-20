@@ -33,21 +33,23 @@
     align-items: center;
     gap: 5px;
     padding: 0 6px 0 3px;
-    border: 1px solid var(--border);
     border-radius: 4px;
     background: var(--code);
-    color: var(--text);
+    color: #e95420;
     font-family: "Ubuntu", var(--page-font-family);
-    font-weight: 500;
+    font-weight: 300;
     letter-spacing: 0;
     line-height: 18px;
     vertical-align: baseline;
-    transition: border-color 120ms ease;
+    text-decoration: none;
+    transition: background-color 120ms ease;
   }
 
-  .company:hover {
-    text-decoration: none;
-    border-color: #e95420;
+  /* The site's global a:hover adds an underline; the badge is its own affordance. */
+  .company:hover,
+  .company:focus-visible {
+    text-decoration: none !important;
+    background: rgb(233 84 32 / 0.12);
   }
 
   .company-mark {
