@@ -2,8 +2,9 @@
 // You can import this data from anywhere in your site by using the `import` keyword.
 
 export const SITE_TITLE = "Oğuzhan Durgut";
-export const SITE_DESCRIPTION =
-  "Welcome to my blog! I write about software and stuff.";
+import { ABOUT } from "./lib/about";
+
+export const SITE_DESCRIPTION = ABOUT;
 export const TWITTER_HANDLE = "@0x091_";
 export const MY_NAME = "Oğuzhan Durgut";
 

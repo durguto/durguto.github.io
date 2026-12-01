@@ -19,7 +19,7 @@ const { meta, og, twitter } = getPageMeta({
     description: description || SITE_DESCRIPTION,
     baseUrl: SITE_URL,
     ogImageAbsoluteUrl: `${SITE_URL}/images/og.png`,
-    ogImageAltText: "Oğuzhan Durgut — durguto",
+    ogImageAltText: "durguto@web:~$ whoami: Oğuzhan Durgut",
     ogImageWidth: 1200,
     ogImageHeight: 630,
     siteOwnerTwitterHandle: TWITTER_HANDLE,
@@ -33,6 +33,7 @@ const { meta, og, twitter } = getPageMeta({
 {meta.description && <meta name="description" content={meta.description} />}
 
 <!-- Open Graph / Facebook -->
+<meta property="og:site_name" content="durguto" />
 {og.title && <meta property="og:title" content={og.title} />}
 {og.description && <meta property="og:description" content={og.description} />}
 {og.type && <meta property="og:type" content={og.type} />}
@@ -43,23 +44,23 @@ const { meta, og, twitter } = getPageMeta({
 {og.imageHeight && <meta property="og:image:height" content={og.imageHeight} />}
 
 <!-- Twitter -->
-{twitter.title && <meta property="twitter:title" content={twitter.title} />}
+{twitter.title && <meta name="twitter:title" content={twitter.title} />}
 {
     twitter.description && (
-        <meta property="twitter:description" content={twitter.description} />
+        <meta name="twitter:description" content={twitter.description} />
     )
 }
-{twitter.site && <meta property="twitter:site" content={twitter.site} />}
+{twitter.site && <meta name="twitter:site" content={twitter.site} />}
 {
     twitter.creator && (
-        <meta property="twitter:creator" content={twitter.creator} />
+        <meta name="twitter:creator" content={twitter.creator} />
     )
 }
-<meta property="twitter:card" content="summary_large_image" />
-{twitter.image && <meta property="twitter:image" content={twitter.image} />}
+<meta name="twitter:card" content="summary_large_image" />
+{twitter.image && <meta name="twitter:image" content={twitter.image} />}
 {
     twitter.imageAlt && (
-        <meta property="twitter:image:alt" content={twitter.imageAlt} />
+        <meta name="twitter:image:alt" content={twitter.imageAlt} />
     )
 }
-<!-- {twitter.url && <meta property="twitter:url" content={twitter.url} />} -->
+<!-- {twitter.url && <meta name="twitter:url" content={twitter.url} />} -->

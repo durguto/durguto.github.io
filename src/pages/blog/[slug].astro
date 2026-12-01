@@ -1,4 +1,5 @@
 ---
+import { existsSync } from "node:fs";
 import { readOne, readAll } from "../../lib/markdoc/read";
 import { blog } from "../../lib/markdoc/frontmatter.schema";
 import Renderer from "../../components/Renderer.astro";
@@ -33,10 +34,14 @@ const { content, frontmatter, words } = await readOne({
     frontmatterSchema: blog,
 });
 
-const ogImageAbsoluteUrl =
-    frontmatter.external !== true && frontmatter.ogImagePath
-        ? new URL(frontmatter.ogImagePath, SITE_URL).toString()
-        : undefined;
+// a post's own image, else its card from scripts/build-og.py, else the site card
+const ogImagePath =
+    frontmatter.external === true
+        ? undefined
+        : frontmatter.ogImagePath ??
+          (existsSync(`public/images/og/${slug}.png`) ? `/images/og/${slug}.png` : undefined);
+const ogImageAbsoluteUrl = ogImagePath ? new URL(ogImagePath, SITE_URL).toString() : undefined;
+const generatedCard = ogImagePath === `/images/og/${slug}.png`;
 ---
 
 <ContentLayout title={frontmatter.title} date={frontmatter.date} words={words}>
@@ -46,6 +51,9 @@ const ogImageAbsoluteUrl =
         publishDate={frontmatter.date.toISOString()}
         pagePath={`/blog/${slug}`}
         ogImageAbsoluteUrl={ogImageAbsoluteUrl}
+        ogImageAltText={generatedCard ? `cat blog/${slug}.md: ${frontmatter.title}` : undefined}
+        ogImageWidth={generatedCard ? 1200 : undefined}
+        ogImageHeight={generatedCard ? 630 : undefined}
         slot="meta"
     />
     <Renderer content={content} slot="content" />
