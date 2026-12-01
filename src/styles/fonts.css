@@ -1,0 +1,33 @@
+/* Self-hosted fonts. Ioskeley Mono v2.2.0 (github.com/ahatem/IoskeleyMono, OFL-1.1) is the site font. */
+
+@font-face {
+  font-family: "Ioskeley Mono";
+  src: url(/fonts/ioskeley-mono/IoskeleyMono-Regular.woff2) format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ioskeley Mono";
+  src: url(/fonts/ioskeley-mono/IoskeleyMono-Italic.woff2) format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ioskeley Mono";
+  src: url(/fonts/ioskeley-mono/IoskeleyMono-Bold.woff2) format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ioskeley Mono";
+  src: url(/fonts/ioskeley-mono/IoskeleyMono-BoldItalic.woff2) format("woff2");
+  font-weight: 600 700;
+  font-style: italic;
+  font-display: swap;
+}

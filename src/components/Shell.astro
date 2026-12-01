@@ -1,0 +1,451 @@
+---
+/**
+ * The live prompt at the bottom of every page. Visitors can type commands
+ * (help, ls, cat, open, whoami, cd, theme, clear, …); typing anywhere on the
+ * page lands here. On the home page, clicking a post types "cat blog/<slug>.md"
+ * for you, scrolls the screen and opens the post.
+ */
+import Prompt from "./Prompt.astro";
+
+interface Props {
+  page: "home" | "post";
+}
+const { page } = Astro.props;
+---
+
+<div class="shell" data-shell={page}>
+  <div class="shell-out" aria-live="polite"></div>
+  <Prompt class="prompt-last">
+    <span class="prompt-view" aria-hidden="true"
+      ><span class="pv-before"></span><span class="prompt-cursor"><span class="pv-at"></span></span><span
+        class="pv-after"></span></span
+    >
+    <input
+      class="prompt-input"
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      enterkeyhint="go"
+      aria-label="Terminal: type help and press Enter"
+    />
+  </Prompt>
+</div>
+
+<script>
+  import { ABOUT } from "../lib/about";
+
+  type Post = { slug: string; title: string; name: string; date: string; url: string; external: boolean };
+
+  const shell = document.querySelector<HTMLElement>("[data-shell]");
+  if (shell) init(shell);
+
+  function init(shell: HTMLElement) {
+    const page = shell.dataset.shell;
+    const out = shell.querySelector<HTMLElement>(".shell-out")!;
+    const prompt = shell.querySelector<HTMLElement>(".prompt-last")!;
+    const input = shell.querySelector<HTMLInputElement>(".prompt-input")!;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const crossDocTransitions = "onpagereveal" in window;
+    const history: string[] = [];
+    let histAt = 0;
+    let busy = false; // true while leaving the page
+    let queue: Promise<void> = Promise.resolve();
+    let posts: Post[] | null = null;
+
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const esc = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    const loadPosts = async () => {
+      if (!posts) posts = await fetch("/blog.json").then((r) => r.json());
+      return posts!;
+    };
+
+    /* ---------- input ---------- */
+
+    // The input is invisible; the line is drawn from its value so the cursor
+    // always sits exactly on the caret.
+    const vBefore = prompt.querySelector<HTMLElement>(".pv-before")!;
+    const vAt = prompt.querySelector<HTMLElement>(".pv-at")!;
+    const vAfter = prompt.querySelector<HTMLElement>(".pv-after")!;
+    const fit = () => {
+      const v = input.value;
+      const at = document.activeElement === input ? input.selectionStart ?? v.length : v.length;
+      // thin bar cursor between characters
+      vBefore.textContent = v.slice(0, at);
+      vAt.textContent = "";
+      vAfter.textContent = v.slice(at);
+    };
+    const fitSoon = () => requestAnimationFrame(fit);
+
+    // While typing, the prompt stays about a third up from the bottom of the
+    // screen; the browser would otherwise scroll the caret to the very edge.
+    const keepUp = () => {
+      const room = window.innerHeight * 0.32;
+      const below = window.innerHeight - prompt.getBoundingClientRect().bottom;
+      if (below < room) window.scrollBy({ top: room - below, behavior: "instant" as ScrollBehavior });
+    };
+    input.addEventListener("input", () => requestAnimationFrame(keepUp));
+    // the cursor stays solid while you type and starts blinking once you stop
+    let still = 0;
+    const holdBlink = () => {
+      prompt.classList.add("active");
+      clearTimeout(still);
+      still = window.setTimeout(() => prompt.classList.remove("active"), 600);
+    };
+    input.addEventListener("keydown", holdBlink);
+    input.addEventListener("input", fit);
+    input.addEventListener("keydown", fitSoon);
+    input.addEventListener("keyup", fit);
+    input.addEventListener("select", fit);
+    document.addEventListener("selectionchange", () => {
+      if (document.activeElement === input) fit();
+    });
+    fit();
+
+    // typing anywhere goes to the prompt
+    document.addEventListener("keydown", (e) => {
+      if (busy || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement;
+      if (t === input || t.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key.length === 1 && e.key !== " ") {
+        input.focus({ preventScroll: true });
+        // the focus adds room below the prompt (layouts.css); move there before the
+        // character lands, so the browser has nothing left to scroll
+        prompt.classList.add("focused");
+        keepUp();
+      }
+    });
+    prompt.addEventListener("click", () => input.focus());
+
+    // like a terminal, clicking the line doesn't move the cursor: it goes to the end
+    const toEnd = () => {
+      const n = input.value.length;
+      input.setSelectionRange(n, n);
+      fit();
+    };
+    input.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse") return;
+      e.preventDefault();
+      input.focus({ preventScroll: true });
+      toEnd();
+    });
+    input.addEventListener("focus", () => {
+      prompt.classList.add("focused");
+      toEnd();
+    });
+    input.addEventListener("blur", () => {
+      prompt.classList.remove("focused");
+      fit();
+    });
+
+    input.addEventListener("keydown", async (e) => {
+      if (busy) {
+        e.preventDefault();
+        return;
+      }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const line = input.value;
+        input.value = "";
+        fit();
+        // keep output in order even when commands are typed faster than they finish
+        queue = queue.then(() => run(line));
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        if (!history.length) return;
+        e.preventDefault();
+        histAt = Math.max(0, Math.min(history.length, histAt + (e.key === "ArrowUp" ? -1 : 1)));
+        input.value = history[histAt] ?? "";
+        fit();
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        await complete();
+      } else if (e.key === "l" && e.ctrlKey) {
+        e.preventDefault();
+        clear();
+      }
+    });
+
+    /* ---------- output ---------- */
+
+    const promptHtml = (cmd: string) =>
+      `<div class="prompt"><span class="prompt-user">durguto@web</span><span class="prompt-sep">:</span><span class="prompt-path">~</span><span class="prompt-sym">$</span> <span class="prompt-cmd">${esc(cmd)}</span></div>`;
+
+    function print(html: string) {
+      const block = document.createElement("div");
+      block.className = "shell-block";
+      block.innerHTML = html;
+      out.appendChild(block);
+      prompt.scrollIntoView({ block: "nearest" });
+    }
+
+    const lines = (rows: string[]) => `<div class="shell-lines">${rows.join("\n")}</div>`;
+    const muted = (s: string) => `<span class="m">${esc(s)}</span>`;
+
+    /* ---------- commands ---------- */
+
+    // plain files in ~ (blog/ holds the posts)
+    const FILES: Record<string, () => string> = {
+      "about.txt": () => lines([esc(ABOUT)]),
+    };
+    const fileName = (arg: string) => arg.replace(/^(\.\/|~\/|\/home\/durguto\/)/, "");
+
+    const resolve = async (arg: string) => {
+      const name = arg.replace(/^(\.\/|~\/)/, "").replace(/^blog\//, "").replace(/\.md$/, "").replace(/\/$/, "");
+      const list = await loadPosts();
+      const lower = name.toLowerCase();
+      return list.find((p) => p.slug === name) ?? list.find((p) => p.name === lower || p.title.toLowerCase() === lower);
+    };
+
+    // same pieces as the home page listing, so phones drop the same columns
+    const lsRow = (p: Post) => {
+      const [y, m, d] = p.date.split("-");
+      const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m - 1];
+      const date = `${mon} ${String(+d).padStart(2, " ")}  ${y}`;
+      const perm = p.external ? "lrwxrwxrwx" : "-rw-r--r--";
+      const link = p.external
+        ? `<a class="ext" href="${esc(p.url)}" target="_blank" rel="noreferrer">${esc(p.name)}</a>`
+        : `<a href="${esc(p.url)}">${esc(p.name)}</a>`;
+      const target = p.external ? `<span class="ls-target m"><span class="ls-arrow">-&gt;</span><span class="ls-host"> ${esc(new URL(p.url).host)}</span></span>` : "";
+      return (
+        `<span class="ls-row"><span class="ls-meta m"><span class="ls-perm">${perm}  </span>` +
+        `<span class="ls-owner">durguto  </span><span class="ls-date">${date}</span></span>${link}${target}</span>`
+      );
+    };
+
+    const HELP = [
+      "available commands",
+      "",
+      "  ls              list the blog",
+      "  cat <post>      read a post",
+      "  open <post>     open a post in a new tab",
+      "  whoami          who runs this machine",
+      "  cd ~            go to the home page",
+      "  theme           switch light / dark",
+      "  github          open github.com/durguto",
+      "  history         commands you typed",
+      "  clear           clear the screen",
+      "  help            this list",
+    ];
+
+    const commands: Record<string, (args: string[]) => Promise<void> | void> = {
+      help: () => print(lines(HELP.map((l) => (l.startsWith("  ") ? esc(l) : muted(l))))),
+      ls: async (args) => {
+        const dir = args.find((a) => !a.startsWith("-")) ?? "blog";
+        const list = await loadPosts();
+        if (["~", ".", "/home/durguto"].includes(dir.replace(/\/$/, "")) || args.includes("~")) {
+          print(lines([`${esc(Object.keys(FILES).join("  "))}  <span class="d">blog/</span>`]));
+          return;
+        }
+        if (dir.replace(/\/$/, "") !== "blog") {
+          print(lines([esc(`ls: cannot access '${dir}': No such file or directory`)]));
+          return;
+        }
+        print(`<div class="shell-lines"><span class="ls-row m">total ${list.length}</span>${list.map(lsRow).join("")}</div>`);
+      },
+      cat: async (args) => {
+        if (!args[0]) return print(lines([esc("cat: missing operand, try: cat <post>  (ls lists them)")]));
+        const file = FILES[fileName(args[0])];
+        if (file) return print(file());
+        if (fileName(args[0]).replace(/\/$/, "") === "blog") return print(lines([esc("cat: blog: Is a directory")]));
+        const p = await resolve(args[0]);
+        if (!p) return print(lines([esc(`cat: ${args[0]}: No such file or directory`)]));
+        if (p.external) {
+          print(lines([muted(`${p.slug} -> ${p.url}`), muted("opening in a new tab…")]));
+          window.open(p.url, "_blank", "noopener");
+          return;
+        }
+        await go(p.url);
+      },
+      open: async (args) => {
+        if (!args[0]) return print(lines([esc("open: missing operand")]));
+        const p = await resolve(args[0]);
+        if (!p) return print(lines([esc(`open: ${args[0]}: No such file or directory`)]));
+        window.open(p.url, "_blank", "noopener");
+      },
+      whoami: () =>
+        print(lines([`<b>Oğuzhan Durgut</b>`, muted("software engineer @ canonical"), `<a href="https://github.com/durguto" target="_blank" rel="noreferrer">github.com/durguto</a>`])),
+      cd: async (args) => {
+        const to = (args[0] ?? "~").replace(/\/$/, "");
+        if (["~", "", "/", "..", "/home/durguto"].includes(to)) {
+          if (page === "home") return;
+          await go("/");
+          return;
+        }
+        if (to === "blog") return print(lines([muted("blog/ is a list, not a place to live in. try: ls")]));
+        print(lines([esc(`cd: no such file or directory: ${args[0]}`)]));
+      },
+      pwd: () => print(lines(["/home/durguto"])),
+      theme: () => {
+        document.getElementById("mode-toggle")?.click();
+        setTimeout(
+          () => print(lines([muted(`theme: ${document.documentElement.classList.contains("dark") ? "dark" : "light"}`)])),
+          60
+        );
+      },
+      github: () => {
+        window.open("https://github.com/durguto", "_blank", "noopener");
+      },
+      history: () => print(lines(history.map((h, i) => `${muted(String(i + 1).padStart(4, " "))}  ${esc(h)}`))),
+      date: () => print(lines([esc(new Date().toString())])),
+      echo: (args) => print(lines([esc(args.join(" "))])),
+      clear: () => clear(),
+      sudo: () => print(lines([esc("durguto is not in the sudoers file. This incident will be reported.")])),
+      exit: () => print(lines([muted("logout"), muted("…just kidding, there is no way out.")])),
+      rm: () => print(lines([esc("rm: permission denied. nice try.")])),
+      vim: () => print(lines([muted("you are now stuck in vim. (kidding, try :q anyway)")])),
+      ":q": () => print(lines([muted("see? easy.")])),
+    };
+    commands.ll = commands.ls;
+    commands.less = commands.cat;
+    commands.more = commands.cat;
+    commands.man = () => commands.help([]);
+
+    async function run(line: string) {
+      const trimmed = line.trim();
+      print(promptHtml(line));
+      if (!trimmed) return;
+      history.push(trimmed);
+      histAt = history.length;
+      const [name, ...args] = trimmed.split(/\s+/);
+      const cmd = commands[name.toLowerCase()];
+      if (!cmd) {
+        print(lines([esc(`zsh: command not found: ${name}`), muted("type help to see what works")]));
+        return;
+      }
+      await cmd(args);
+    }
+
+    async function complete() {
+      const value = input.value;
+      const m = value.match(/^(\s*(?:cat|open|less|more)\s+)(\S*)$/i);
+      if (m) {
+        const fileHits = Object.keys(FILES).filter((f) => f.startsWith(m[2]));
+        if (fileHits.length === 1 && !m[2].startsWith("blog/")) {
+          input.value = m[1] + fileHits[0];
+          fit();
+          return;
+        }
+        const typed = m[2].replace(/^blog\//, "");
+        const list = await loadPosts();
+        const hits = list.map((p) => p.slug).filter((s) => s.startsWith(typed));
+        if (hits.length === 1) input.value = `${m[1]}blog/${hits[0]}${list.find((p) => p.slug === hits[0])!.external ? "" : ".md"}`;
+        else if (hits.length > 1) print(promptHtml(value) + lines([hits.map(esc).join("   ")]));
+      } else if (!/\s/.test(value)) {
+        const hits = Object.keys(commands).filter((c) => c.startsWith(value) && c !== ":q");
+        if (hits.length === 1) input.value = hits[0] + " ";
+        else if (hits.length > 1) print(promptHtml(value) + lines([hits.map(esc).join("   ")]));
+      }
+      fit();
+    }
+
+    function clear() {
+      out.innerHTML = "";
+      document.documentElement.classList.add("term-cleared");
+      window.scrollTo(0, 0);
+      input.focus();
+    }
+
+    /* ---------- leaving the page ---------- */
+
+    // Home: scroll the screen like a terminal until the command line sits where the
+    // post's first prompt will be; the text above it dissolves. The photo glides to
+    // the spot it always has on a post page.
+    async function scrollOut() {
+      const content = document.querySelector<HTMLElement>(".app-shell[data-layout='portfolio'] .page-content");
+      const appShell = document.querySelector<HTMLElement>(".app-shell");
+      if (!content || !appShell) return;
+      // stop any smooth scroll still running, so the measurements below hold
+      window.scrollTo({ top: window.scrollY, behavior: "instant" as ScrollBehavior });
+      const last = out.lastElementChild ?? prompt;
+      const top = parseFloat(getComputedStyle(appShell).paddingTop) || 0;
+      const delta = last.getBoundingClientRect().top - top;
+      if (delta <= 0) return;
+      const ms = Math.round(Math.min(520, 260 + delta * 0.35));
+      const ease = "cubic-bezier(0.65, 0, 0.35, 1)";
+
+      const old = [
+        ...content.querySelectorAll<HTMLElement>(".profile-header > .prompt, .profile-navigation"),
+        ...content.querySelectorAll<HTMLElement>(".markdown > :not(.shell)"),
+        ...[...out.children].slice(0, -1) as HTMLElement[],
+        prompt,
+      ];
+      old.forEach((el) => {
+        el.style.transition = `opacity ${Math.round(ms * 0.8)}ms ease-out`;
+        el.style.opacity = "0";
+      });
+
+      const avatar = document.querySelector<HTMLElement>(".profile-avatar");
+      if (avatar && getComputedStyle(avatar).position === "absolute") {
+        const lineH = parseFloat(getComputedStyle(prompt).lineHeight) || 22;
+        const spot = top + lineH + 6;
+        const shift = spot - avatar.getBoundingClientRect().top + delta;
+        avatar.style.transition = `transform ${ms}ms ${ease}`;
+        avatar.style.transform = `translateY(${shift}px)`;
+      }
+      content.style.transition = `transform ${ms}ms ${ease}`;
+      content.style.transform = `translateY(${-delta}px)`;
+      await sleep(ms + 30);
+    }
+
+    async function go(href: string) {
+      busy = true;
+      if (page === "home" && !reduced) {
+        await scrollOut();
+        if (!crossDocTransitions) {
+          document.documentElement.classList.add("term-clear");
+          await sleep(60);
+        }
+      }
+      location.href = href;
+    }
+
+    // Home: clicking a post types the command for you
+    if (page === "home") {
+      document.addEventListener("click", async (e) => {
+        const a = (e.target as HTMLElement).closest<HTMLAnchorElement>(".post-row a[href^='/blog/'], .shell a[href^='/blog/']");
+        if (!a || busy) return;
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (getComputedStyle(prompt).display === "none") return;
+        e.preventDefault();
+        busy = true;
+        const slug = new URL(a.href).pathname.replace(/\/$/, "").split("/").pop();
+        const cmd = `cat blog/${slug}.md`;
+        const pre = document.createElement("link");
+        pre.rel = "prefetch";
+        pre.href = a.href;
+        document.head.appendChild(pre);
+        if (!reduced) {
+          prompt.classList.add("typing");
+          prompt.scrollIntoView({ block: "nearest", behavior: "instant" as ScrollBehavior });
+          const per = Math.min(32, 650 / cmd.length);
+          for (let i = 1; i <= cmd.length; i++) {
+            input.value = cmd.slice(0, i);
+            fit();
+            await sleep(per * (0.6 + Math.random() * 0.8));
+          }
+          await sleep(160);
+          prompt.classList.remove("typing");
+        }
+        input.value = "";
+        fit();
+        print(promptHtml(cmd));
+        await go(a.href);
+      });
+    }
+
+    // back button restores the page from cache: undo the scroll and fades
+    window.addEventListener("pageshow", (e) => {
+      if (!e.persisted) return;
+      busy = false;
+      document.documentElement.classList.remove("term-clear", "term-cleared");
+      document.querySelectorAll<HTMLElement>("[style*='transform'], [style*='opacity']").forEach((el) => {
+        el.style.transition = "";
+        el.style.transform = "";
+        el.style.opacity = "";
+      });
+    });
+  }
+</script>

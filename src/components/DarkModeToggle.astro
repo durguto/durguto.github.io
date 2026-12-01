@@ -40,9 +40,6 @@
   };
 
   function updateHTMLTheme(mode: Mode) {
-    const themeColorMetaTag = document.head.querySelector(
-      'meta[name="theme-color"]'
-    );
     const toggle = document.getElementById("mode-toggle");
     const moon = toggle?.querySelector<SVGElement>(".icon-moon");
     const sun = toggle?.querySelector<SVGElement>(".icon-sun");
@@ -50,18 +47,21 @@
     if (mode === "dark") {
       document.documentElement.classList.remove("light");
       document.documentElement.classList.add("dark");
-      if (themeColorMetaTag) themeColorMetaTag.setAttribute("content", "#111111");
       if (toggle) toggle.setAttribute("aria-label", "Switch to light mode");
       if (moon) moon.hidden = true;
       if (sun) sun.hidden = false;
     } else {
       document.documentElement.classList.remove("dark");
       document.documentElement.classList.add("light");
-      if (themeColorMetaTag) themeColorMetaTag.setAttribute("content", "#ffffff");
       if (toggle) toggle.setAttribute("aria-label", "Switch to dark mode");
       if (moon) moon.hidden = false;
       if (sun) sun.hidden = true;
     }
+    syncThemeColor();
+  }
+
+  function syncThemeColor() {
+    (window as Window & { __syncThemeColor?: () => void }).__syncThemeColor?.();
   }
 
   function updateStorageTheme(mode: Mode) {
@@ -95,12 +95,16 @@
       Math.max(y, window.innerHeight - y)
     );
 
+    // keeps the page-to-page transition styles (layouts.css) out of the theme reveal
+    root.classList.add("theme-switching");
     const transition = startViewTransition(() => {
       updateHTMLTheme(next);
       updateStorageTheme(next);
     });
+    transition?.finished.finally(() => root.classList.remove("theme-switching"));
 
     if (!transition) {
+      root.classList.remove("theme-switching");
       updateHTMLTheme(next);
       updateStorageTheme(next);
       return;

@@ -1,0 +1,16 @@
+---
+// A shell prompt line ("durguto@web:~$ cmd"). Hidden unless the terminal layout shows it.
+interface Props {
+  cmd?: string;
+  class?: string;
+  cursor?: boolean;
+}
+const { cmd = "", class: className = "", cursor = false } = Astro.props;
+---
+
+<div class:list={["prompt", className]}>
+  <span class="prompt-user">durguto@web</span><span class="prompt-sep">:</span><span class="prompt-path">~</span><span class="prompt-sym">$</span>
+  {cmd && <span class="prompt-cmd">{cmd}</span>}
+  <slot />
+  {cursor && <span class="prompt-cursor" aria-hidden="true"></span>}
+</div>

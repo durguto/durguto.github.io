@@ -1,5 +1,7 @@
 ---
+import "../styles/fonts.css";
 import "../styles/global.css";
+import "../styles/layouts.css";
 import ThemeScript from "./ThemeScript.astro";
 import Favicon from "./Favicon.astro";
 import ProfileNav from "../components/ProfileNav.astro";
@@ -12,13 +14,11 @@ const { current = "home" } = Astro.props;
 ---
 
 <!DOCTYPE html>
-<html class="theme-durguto" lang="en">
+<html class="theme-durguto" lang="en" data-layout="terminal">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <Favicon />
     <slot name="meta" />
     <ThemeScript />
@@ -35,10 +35,6 @@ const { current = "home" } = Astro.props;
         </div>
       </div>
 
-      <div class="footer-veil" aria-hidden="true">
-        <span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span>
-      </div>
       <DarkModeToggle />
     </main>
   </body>

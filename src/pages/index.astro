@@ -5,7 +5,10 @@ import PageMeta from "../components/PageMeta.astro";
 import PageLayout from "../layouts/PageLayout.astro";
 import Intro from "../components/Intro.astro";
 import SineDivider from "../components/SineDivider.astro";
+import Prompt from "../components/Prompt.astro";
+import Shell from "../components/Shell.astro";
 import { SITE_TITLE } from "../config";
+import { listName } from "../lib/listing";
 
 const posts = await readAll({
   directory: "blog",
@@ -30,6 +33,18 @@ const postsByYear = sortedPosts.reduce(
   {} as Record<number, typeof sortedPosts>
 );
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// "Nov 28  2026", the way ls -l prints dates
+const lsDate = (d: Date) =>
+  `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, " ")}  ${d.getUTCFullYear()}`;
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+};
+
 const years = Object.keys(postsByYear)
   .map(Number)
   .sort((a, b) => b - a);
@@ -38,8 +53,12 @@ const years = Object.keys(postsByYear)
 <PageLayout current="home">
   <PageMeta title={`${SITE_TITLE}`} slot="meta" />
   <Fragment slot="main">
+    <Prompt cmd="cat about.txt" />
     <Intro />
 
+    <div class="home-posts">
+    <Prompt cmd="ls -lt blog/" />
+    <div class="ls-total">total {sortedPosts.length}</div>
     {
       years.map((year, yearIndex) => (
         <section class={yearIndex === 0 ? "year-section gap-lg" : "year-section"}>
@@ -53,6 +72,7 @@ const years = Object.keys(postsByYear)
               const formattedDate = `${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
               return (
                 <div class="post-row">
+                  <span class="ls-meta"><span class="ls-perm">{`${post.frontmatter.external ? "lrwxrwxrwx" : "-rw-r--r--"}  `}</span><span class="ls-owner">{"durguto  "}</span><span class="ls-date">{lsDate(d)}</span></span>
                   {post.frontmatter.external ? (
                     <a
                       href={post.frontmatter.url}
@@ -60,7 +80,7 @@ const years = Object.keys(postsByYear)
                       rel="noreferrer"
                       class="ext"
                     >
-                      {post.frontmatter.title}
+                      {listName(post.frontmatter.title, post.frontmatter.url)}
                       <svg
                         aria-hidden="true"
                         fill="none"
@@ -77,7 +97,10 @@ const years = Object.keys(postsByYear)
                       </svg>
                     </a>
                   ) : (
-                    <a href={`/blog/${post.slug}`}>{post.frontmatter.title}</a>
+                    <a href={`/blog/${post.slug}`}>{listName(post.frontmatter.title)}</a>
+                  )}
+                  {post.frontmatter.external && (
+                    <span class="ls-target"><span class="ls-arrow">-&gt;</span><span class="ls-host">{` ${hostOf(post.frontmatter.url)}`}</span></span>
                   )}
                   <time datetime={post.frontmatter.date.toISOString()}>
                     {formattedDate}
@@ -89,6 +112,8 @@ const years = Object.keys(postsByYear)
         </section>
       ))
     }
+    </div>
+    <Shell page="home" />
   </Fragment>
 </PageLayout>
 

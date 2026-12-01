@@ -69,6 +69,7 @@ export async function read<T extends z.ZodTypeAny>({
     slug: fileNameWithoutExtension,
     content: transformedContent,
     frontmatter: validatedFrontmatter,
+    words: content.split(/\s+/).filter(Boolean).length,
   };
 }
 

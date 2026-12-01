@@ -1,0 +1,107 @@
+---
+/**
+ * Plain-text box diagram drawn with box-drawing characters. Static, no script.
+ * Fence body: "Title :: subtitle → Title :: subtitle → …"
+ * Side by side on wide screens, stacked on narrow ones.
+ */
+interface Props {
+  content: string;
+}
+
+const { content } = Astro.props;
+
+const nodes = content
+  .trim()
+  .split("→")
+  .map((part) => {
+    const [title, sub = ""] = part.split("::").map((s) => s.trim());
+    return { title, sub };
+  })
+  .filter((n) => n.title);
+
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const len = (s: string) => [...s].length;
+const pad = (s: string, n: number) => s + " ".repeat(Math.max(0, n - len(s)));
+const span = (cls: string, s: string) => `<span class="${cls}">${esc(s)}</span>`;
+
+// every box gets the same inner width so the row lines up
+const inner = Math.max(...nodes.map((n) => Math.max(len(n.title), len(n.sub)))) + 2;
+const bar = "─".repeat(inner);
+
+function boxRows(n: { title: string; sub: string }) {
+  return [
+    span("b", `┌${bar}┐`),
+    span("b", "│ ") + span("t", pad(n.title, inner - 1)) + span("b", "│"),
+    span("b", "│ ") + span("s", pad(n.sub, inner - 1)) + span("b", "│"),
+    span("b", `└${bar}┘`),
+  ];
+}
+
+const boxes = nodes.map(boxRows);
+const ARROW = " ───▶ ";
+const GAP = " ".repeat(len(ARROW));
+
+// side by side: arrows on the title row
+const wide = [0, 1, 2, 3]
+  .map((r) => boxes.map((b) => b[r]).join(r === 1 ? span("a", ARROW) : GAP))
+  .join("\n");
+
+// stacked: a down arrow between boxes
+const mid = " ".repeat(Math.floor((inner + 2) / 2));
+const tall = boxes.map((b) => b.join("\n")).join("\n" + span("a", `${mid}│\n${mid}▼`) + "\n");
+---
+
+<figure class="term-diagram" aria-label={nodes.map((n) => `${n.title} (${n.sub})`).join(" → ")}>
+  <pre class="term-diagram-wide" aria-hidden="true" set:html={wide} />
+  <pre class="term-diagram-tall" aria-hidden="true" set:html={tall} />
+</figure>
+
+<style>
+  .term-diagram {
+    margin: 28px 0 30px;
+    overflow-x: auto;
+  }
+
+  .term-diagram pre {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.35;
+    letter-spacing: 0;
+    font-variant-ligatures: none;
+    color: var(--text);
+    white-space: pre;
+  }
+
+  .term-diagram :global(.b),
+  .term-diagram :global(.s) {
+    color: var(--muted);
+  }
+
+  .term-diagram :global(.t) {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .term-diagram :global(.a) {
+    color: var(--link);
+  }
+
+  .term-diagram-tall {
+    display: none;
+  }
+
+  @media (max-width: 620px) {
+    .term-diagram-wide {
+      display: none;
+    }
+
+    .term-diagram-tall {
+      display: block;
+    }
+  }
+</style>

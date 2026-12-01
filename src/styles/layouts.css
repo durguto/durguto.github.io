@@ -1,0 +1,748 @@
+/*
+  The terminal layout (html[data-layout="terminal"]). Narrow screens get the
+  adjustments at the end of this file.
+*/
+
+.post-back,
+.post-mark-name,
+.prompt,
+.post-frontmatter,
+.ls-total,
+.ls-meta,
+.ls-target {
+    display: none;
+}
+
+/* ======================= Terminal: the site as a shell session ======================= */
+@media all {
+    html[data-layout="terminal"] {
+        --page-font-family: "Ioskeley Mono", ui-monospace, monospace;
+        --font-mono: "Ioskeley Mono", ui-monospace, monospace;
+        --page-font-size: 13px;
+        --page-line-height: 22px;
+        --page-letter-spacing: 0px;
+        --page-font-variation: normal;
+        --page-paragraph: 22px;
+    }
+
+    html[data-layout="terminal"] .page-wrap,
+    html[data-layout="terminal"] .post-shell {
+        max-width: 640px;
+    }
+
+    /* Home and posts start at the same height (roomy, near the middle on big
+       screens), so the photo and the first prompt line up on both. Home is not
+       centred: output typed into the shell grows downward, like a terminal. */
+    html[data-layout="terminal"] {
+        --term-top: clamp(72px, 22vh, 240px);
+    }
+
+    html[data-layout="terminal"] .app-shell {
+        justify-content: flex-start;
+        padding-top: calc(var(--term-top) + env(safe-area-inset-top, 0px));
+    }
+
+    /* no waves, no year headings: ls lists everything */
+    html[data-layout="terminal"] .sine-wave,
+    html[data-layout="terminal"] .year-head {
+        display: none;
+    }
+
+    /* ---------- prompt lines ---------- */
+    html[data-layout="terminal"] .prompt {
+        display: block;
+        margin: 0 0 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    html[data-layout="terminal"] .prompt-user {
+        color: var(--syntax-green);
+    }
+
+    html[data-layout="terminal"] .prompt-sep {
+        color: var(--muted);
+    }
+
+    html[data-layout="terminal"] .prompt-path {
+        color: var(--link);
+    }
+
+    html[data-layout="terminal"] .prompt-sym {
+        margin-right: 1ch;
+        color: var(--muted);
+    }
+
+    html[data-layout="terminal"] .prompt-cmd {
+        color: var(--text);
+    }
+
+    html[data-layout="terminal"] a.prompt-cmd {
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent);
+        text-underline-offset: 4px;
+    }
+
+    html[data-layout="terminal"] a.prompt-cmd:hover {
+        color: var(--link);
+    }
+
+    html[data-layout="terminal"] .prompt-cursor {
+        display: inline-block;
+        width: 1ch;
+        height: 1.15em;
+        vertical-align: text-bottom;
+        background: var(--text);
+        animation: term-blink 1.1s steps(1) infinite;
+    }
+
+    @keyframes term-blink {
+        50% {
+            opacity: 0;
+        }
+    }
+
+    /* the gap above the live terminal sits on the shell itself, so pressing Enter
+       never moves the line you typed: its echo takes the prompt's exact place */
+    html[data-layout="terminal"] .shell {
+        margin-top: 28px;
+    }
+
+    /* ---------- whoami ---------- */
+    html[data-layout="terminal"] .profile-header {
+        /* static: the photo's gutter is measured against the whole page content */
+        position: static;
+        display: block;
+        margin-bottom: 28px;
+    }
+
+    html[data-layout="terminal"] .profile-header .prompt {
+        margin-bottom: 6px;
+    }
+
+    /* The photo hangs in the left gutter, level with the first line of output
+       (one prompt line + 6px below the top), exactly where it sits on a post page.
+       The gutter runs the full height of the page and the photo sticks to that spot
+       while you scroll, again like a post page. */
+    html[data-layout="terminal"] .app-shell[data-layout="portfolio"] .page-content {
+        position: relative;
+    }
+
+    html[data-layout="terminal"] .profile-avatar {
+        position: absolute;
+        top: calc(var(--page-line-height) + 6px);
+        bottom: 0;
+        left: -98px;
+        width: 66px;
+        display: block;
+        margin: 0;
+        pointer-events: none;
+    }
+
+    html[data-layout="terminal"] .profile-avatar .avatar {
+        position: sticky;
+        top: calc(var(--term-top) + var(--page-line-height) + 6px);
+        display: block;
+        pointer-events: auto;
+    }
+
+    html[data-layout="terminal"] .avatar img {
+        width: 66px;
+        height: 66px;
+        border-radius: 4px;
+    }
+
+    html[data-layout="terminal"] .profile-navigation {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0;
+        margin: 0;
+    }
+
+    html[data-layout="terminal"] .profile-name {
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    html[data-layout="terminal"] .profile-name::after {
+        content: "software engineer @ canonical";
+        display: block;
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    html[data-layout="terminal"] .profile-github-icon {
+        display: none;
+    }
+
+    html[data-layout="terminal"] .profile-github::before {
+        content: "github.com/";
+    }
+
+    html[data-layout="terminal"] .profile-github {
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--link) 50%, transparent);
+        text-underline-offset: 4px;
+    }
+
+    html[data-layout="terminal"] .profile-github {
+        color: var(--link);
+        gap: 0;
+    }
+
+    /* posts: the photo in the left gutter at the same size and shape as on the home page */
+    html[data-layout="terminal"] .post-mark {
+        top: calc(var(--page-line-height) + 6px);
+        left: -98px;
+        width: 66px;
+    }
+
+    /* the photo always sits on the same spot of the screen on a post page:
+       one line under the first prompt, and it stays there while you scroll */
+    html[data-layout="terminal"] .post-mark-home {
+        top: calc(var(--term-top) + var(--page-line-height) + 6px);
+    }
+
+    /* ---------- cat about.txt ---------- */
+    html[data-layout="terminal"] .app-shell[data-layout="portfolio"] .markdown > p {
+        margin: 0 0 28px;
+    }
+
+    /* ---------- ls -lt blog/ ---------- */
+    html[data-layout="terminal"] .ls-total {
+        display: block;
+        color: var(--muted);
+    }
+
+    html[data-layout="terminal"] .year-section,
+    html[data-layout="terminal"] .year-section.gap-lg {
+        margin-top: 0;
+    }
+
+    html[data-layout="terminal"] .year-section .post-list {
+        gap: 0;
+    }
+
+    html[data-layout="terminal"] .post-row {
+        justify-content: flex-start;
+        gap: 0;
+        white-space: nowrap;
+    }
+
+    html[data-layout="terminal"] .post-row time {
+        display: none;
+    }
+
+    html[data-layout="terminal"] .ls-meta {
+        display: inline;
+        flex: none;
+        margin-right: 2ch;
+        color: var(--muted);
+        white-space: pre;
+    }
+
+    html[data-layout="terminal"] .post-row a {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--link);
+    }
+
+    html[data-layout="terminal"] .post-row a svg {
+        display: none;
+    }
+
+    html[data-layout="terminal"] .ls-target {
+        display: inline;
+        flex: none;
+        font-variant-ligatures: none;
+        margin-left: 1ch;
+        color: var(--muted);
+    }
+
+    /* ---------- post: cat blog/<slug>.md, markdown as written ---------- */
+    html[data-layout="terminal"] .post-header .prompt {
+        margin-bottom: 6px;
+    }
+
+    html[data-layout="terminal"] .post-title {
+        font-size: inherit;
+        font-weight: 700;
+    }
+
+    html[data-layout="terminal"] .post-title::before {
+        content: "# ";
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    html[data-layout="terminal"] .post-date {
+        margin: 0;
+        font-size: inherit;
+    }
+
+    html[data-layout="terminal"] .post-date::before {
+        content: "date: ";
+    }
+
+    html[data-layout="terminal"] .post-body {
+        padding-bottom: 0;
+        font-size: 13px;
+        line-height: 22px;
+    }
+
+    html[data-layout="terminal"] .post-body :is(h1, h2, h3, h4) {
+        font-size: inherit !important;
+        line-height: inherit !important;
+        font-weight: 700 !important;
+        margin-top: 32px !important;
+    }
+
+    html[data-layout="terminal"] .post-body h2::before {
+        content: "## ";
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    html[data-layout="terminal"] .post-body h3::before {
+        content: "### ";
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    html[data-layout="terminal"] .post-body h4::before {
+        content: "#### ";
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    html[data-layout="terminal"] .post-body strong::before,
+    html[data-layout="terminal"] .post-body strong::after {
+        content: "**";
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    html[data-layout="terminal"] .post-body a {
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--link) 50%, transparent);
+        text-underline-offset: 4px;
+    }
+
+    html[data-layout="terminal"] .post-body blockquote {
+        border-left: 0 !important;
+        padding-left: 0 !important;
+        font-style: normal !important;
+    }
+
+    html[data-layout="terminal"] .post-body blockquote p::before {
+        content: "> ";
+        color: var(--muted);
+    }
+
+    html[data-layout="terminal"] .post-body ul > li::marker {
+        content: "*  ";
+        color: var(--muted);
+    }
+
+    html[data-layout="terminal"] .prompt-cd {
+        margin-top: 40px;
+    }
+
+    html[data-layout="terminal"] .prompt-cd + .shell {
+        margin-top: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-layout="terminal"] .prompt-cursor {
+        animation: none;
+    }
+}
+
+/* ======================= Terminal: reading a post ======================= */
+@media all {
+    /* posts use the same column, type and size as the home page; the photo sits left of it */
+
+    /* YAML front matter, the way the file starts */
+    html[data-layout="terminal"] .post-frontmatter {
+        display: flex;
+        flex-direction: column;
+        margin: 0 0 28px;
+        color: var(--muted);
+        white-space: pre;
+        font-variant-ligatures: none;
+    }
+
+    html[data-layout="terminal"] .post-frontmatter b {
+        font-weight: 400;
+        color: var(--syntax-green);
+    }
+
+    html[data-layout="terminal"] .post-date {
+        display: none;
+    }
+
+    html[data-layout="terminal"] .post-header {
+        margin-bottom: 32px;
+    }
+
+    html[data-layout="terminal"] .post-title {
+        font-size: inherit;
+        line-height: inherit;
+    }
+
+    /* body: a bit larger, airy lines, comfortable measure */
+    html[data-layout="terminal"] .post-body {
+        font-size: var(--page-font-size);
+        line-height: var(--page-line-height);
+    }
+
+    html[data-layout="terminal"] .post-body p,
+    html[data-layout="terminal"] .post-body ul,
+    html[data-layout="terminal"] .post-body ol,
+    html[data-layout="terminal"] .post-body blockquote {
+        margin-top: 0 !important;
+        margin-bottom: var(--page-line-height) !important;
+    }
+
+    html[data-layout="terminal"] .post-body :is(h1, h2, h3, h4) {
+        margin: 48px 0 14px !important;
+        color: var(--text) !important;
+    }
+
+    html[data-layout="terminal"] .post-body :is(h2, h3, h4)::before {
+        color: var(--link) !important;
+    }
+
+    html[data-layout="terminal"] .post-body strong {
+        color: var(--text);
+    }
+
+    html[data-layout="terminal"] .post-body :not(pre) > code {
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: var(--code);
+        color: var(--text);
+        font-size: 0.93em;
+    }
+
+    html[data-layout="terminal"] .post-body :not(pre) > code::before,
+    html[data-layout="terminal"] .post-body :not(pre) > code::after {
+        content: none !important;
+    }
+}
+
+/* ======================= Page transitions ======================= */
+/* Keep the old page on screen until the new one is ready (no white flash), then swap
+   instantly like a terminal does. */
+@view-transition {
+    navigation: auto;
+}
+
+html:not(.theme-switching)::view-transition-old(root),
+html:not(.theme-switching)::view-transition-new(root) {
+    animation: none;
+}
+
+/* the photo is the same element on both pages: hand it over in place, no fade */
+html:not(.theme-switching) .profile-avatar .avatar,
+html:not(.theme-switching) .post-mark .avatar {
+    view-transition-name: term-avatar;
+}
+
+html:not(.theme-switching)::view-transition-group(term-avatar),
+html:not(.theme-switching)::view-transition-old(term-avatar),
+html:not(.theme-switching)::view-transition-new(term-avatar) {
+    animation: none;
+}
+
+html:not(.theme-switching)::view-transition-old(term-avatar) {
+    display: none;
+}
+
+
+/* ======================= Terminal on phones ======================= */
+@media (max-width: 759px) {
+    html[data-layout="terminal"] {
+        --page-font-size: 12.5px;
+        --page-line-height: 21px;
+        --page-paragraph: 21px;
+        --term-top: clamp(48px, 12vh, 96px);
+    }
+
+    html[data-layout="terminal"] .app-shell {
+        padding-left: calc(18px + env(safe-area-inset-left, 0px));
+        padding-right: calc(18px + env(safe-area-inset-right, 0px));
+    }
+
+    /* whoami: photo beside the name instead of in a gutter */
+    html[data-layout="terminal"] .profile-header {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: 14px;
+        align-items: start;
+    }
+
+    html[data-layout="terminal"] .profile-header .prompt {
+        grid-column: 1 / -1;
+    }
+
+    html[data-layout="terminal"] .profile-avatar {
+        position: static;
+        pointer-events: auto;
+    }
+
+    html[data-layout="terminal"] .profile-avatar .avatar {
+        position: static;
+    }
+
+    html[data-layout="terminal"] .avatar img {
+        width: 56px;
+        height: 56px;
+    }
+
+    /* posts: no gutter for the photo */
+    html[data-layout="terminal"] .post-mark {
+        display: none;
+    }
+
+    /* long commands wrap like a narrow terminal would */
+    html[data-layout="terminal"] .prompt {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    html[data-layout="terminal"] .prompt-view {
+        white-space: pre-wrap;
+    }
+
+    html[data-layout="terminal"] .post-frontmatter {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    /* ls: keep date and name, drop permissions, owner and symlink targets */
+    /* symlinks keep a bare "->" so it's clear they point somewhere else */
+    html[data-layout="terminal"] .ls-perm,
+    html[data-layout="terminal"] .ls-owner,
+    html[data-layout="terminal"] .ls-host {
+        display: none;
+    }
+
+    html[data-layout="terminal"] .ls-meta {
+        margin-right: 1.5ch;
+    }
+}
+
+/* ======================= The live prompt (Shell.astro) ======================= */
+/* the real input is invisible and covers the line; .prompt-view draws what is typed */
+html[data-layout="terminal"] .prompt-last {
+    position: relative;
+}
+
+html[data-layout="terminal"] .prompt-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: transparent;
+    caret-color: transparent;
+    opacity: 0;
+    /* 16px keeps iOS from zooming in on focus; it is invisible anyway */
+    font-size: 16px;
+    cursor: text;
+}
+
+html[data-layout="terminal"] .prompt-view {
+    white-space: pre;
+    color: var(--text);
+}
+
+/* a thin bar cursor sitting on the caret: faint while the prompt isn't focused,
+   blinking when it is, and steady while you type */
+html[data-layout="terminal"] .prompt-last .prompt-cursor {
+    position: relative;
+    display: inline-block;
+    width: 0;
+    height: 1.2em;
+    vertical-align: text-bottom;
+    background: none;
+    box-shadow: none;
+    animation: none;
+}
+
+html[data-layout="terminal"] .prompt-last .prompt-cursor::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1.5px;
+    border-radius: 1px;
+    background: var(--text);
+    opacity: 0.35;
+}
+
+html[data-layout="terminal"] .prompt-last.focused .prompt-cursor::after,
+html[data-layout="terminal"] .prompt-last.typing .prompt-cursor::after {
+    opacity: 1;
+}
+
+html[data-layout="terminal"] .prompt-last.focused .prompt-cursor::after {
+    animation: term-caret 1.06s steps(1) infinite;
+}
+
+html[data-layout="terminal"] .prompt-last.focused.active .prompt-cursor::after,
+html[data-layout="terminal"] .prompt-last.typing .prompt-cursor::after {
+    animation: none;
+}
+
+@keyframes term-caret {
+    50% {
+        opacity: 0;
+    }
+}
+
+html[data-layout="terminal"] .prompt-last {
+    cursor: text;
+}
+
+html[data-layout="terminal"] .shell-block {
+    margin-bottom: 6px;
+}
+
+html[data-layout="terminal"] .shell-block .prompt {
+    margin-bottom: 2px;
+}
+
+html[data-layout="terminal"] .shell-lines {
+    margin-bottom: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-variant-ligatures: none;
+}
+
+html[data-layout="terminal"] .shell-lines .m {
+    color: var(--muted);
+}
+
+html[data-layout="terminal"] .shell-lines .d {
+    color: var(--link);
+    font-weight: 700;
+}
+
+html[data-layout="terminal"] .shell-lines a {
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--link) 50%, transparent);
+    text-underline-offset: 4px;
+}
+
+html[data-layout="terminal"] .shell-lines b {
+    font-weight: 700;
+}
+
+html[data-layout="terminal"] .shell + * {
+    margin-top: 0;
+}
+
+/* "clear": the text goes, the photo stays; only the live prompt and anything
+   typed after it remain */
+html.term-cleared .app-shell[data-layout="portfolio"] .profile-header > :not(.profile-avatar),
+html.term-cleared .app-shell[data-layout="portfolio"] .markdown > :not(.shell),
+html.term-cleared .app-shell[data-layout="post"] .markdown > :not(.shell) {
+    display: none;
+}
+
+html.term-cleared .app-shell[data-layout="portfolio"] .profile-header {
+    margin-bottom: 0;
+}
+
+html.term-cleared .app-shell[data-layout="portfolio"] {
+    justify-content: flex-start;
+}
+
+html.term-cleared .shell {
+    margin-top: 0;
+}
+
+/* no view transitions: blank the page before the reload so it looks deliberate */
+html.term-clear .app-shell > * {
+    visibility: hidden;
+}
+
+/* ======================= Links on touch screens ======================= */
+/* No hover on a phone, so colour alone doesn't say "link": underline them. */
+@media (hover: none), (max-width: 759px) {
+    html[data-layout="terminal"] .post-row a,
+    html[data-layout="terminal"] .app-shell[data-layout="portfolio"] .markdown > p a,
+    html[data-layout="terminal"] .shell-lines a {
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--link) 55%, transparent);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+    }
+}
+
+/* ======================= Room below the prompt ======================= */
+/* When output pushes the prompt down, the page scrolls only until the prompt sits
+   about a third up from the bottom of the screen, never against the bottom edge.
+   Once the prompt is in use, extra padding gives the page room to scroll that far. */
+html[data-layout="terminal"] .prompt-last,
+html[data-layout="terminal"] .prompt-input {
+    scroll-margin-bottom: 32vh;
+}
+
+html[data-layout="terminal"] .app-shell:has(.shell-out:not(:empty)),
+html[data-layout="terminal"] .app-shell:has(.prompt-last.focused) {
+    padding-bottom: calc(32vh + env(safe-area-inset-bottom, 0px));
+}
+
+/* on phones the photo sits inside the whoami output, so "clear" clears it too */
+@media (max-width: 759px) {
+    html.term-cleared .app-shell[data-layout="portfolio"] .profile-header {
+        display: none;
+    }
+}
+
+/* ls typed into the shell: one row per post, same columns as the home listing */
+html[data-layout="terminal"] .shell-lines .ls-row {
+    display: block;
+    white-space: pre;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ======================= Symlinks in ls ======================= */
+/* Like `ls --color`: posts that live on another site are symlinks and show in
+   cyan; a post on this site is a regular file, in the text colour, underlined so
+   it still reads as a link. Works the same on phones, where the "-> address"
+   column is hidden. */
+html[data-layout="terminal"] {
+    --symlink: #1a8c9c;
+}
+
+html[data-layout="terminal"].dark {
+    --symlink: #5fc8d6;
+}
+
+html[data-layout="terminal"] .post-row a.ext,
+html[data-layout="terminal"] .shell-lines a.ext {
+    color: var(--symlink);
+    text-decoration-color: color-mix(in srgb, var(--symlink) 55%, transparent);
+}
+
+html[data-layout="terminal"] .post-row a:not(.ext),
+html[data-layout="terminal"] .shell-lines .ls-row a:not(.ext) {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--text) 40%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}

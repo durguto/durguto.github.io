@@ -1,5 +1,6 @@
 ---
-import OMark from "./OMark.astro";
+import Avatar from "./Avatar.astro";
+import Prompt from "./Prompt.astro";
 
 interface Props {
   current?: "home" | "writing";
@@ -8,7 +9,10 @@ const { current = "home" } = Astro.props;
 ---
 
 <header class="profile-header">
-  <OMark />
+  <Prompt cmd="whoami" />
+  <a href="/" class="profile-avatar unset" aria-label="Home" title="Home">
+    <Avatar />
+  </a>
   <nav class="profile-navigation" aria-label="Pages">
     <a href="/" class="profile-name" aria-current={current === "home" ? "page" : undefined}>
       Oğuzhan Durgut
@@ -41,6 +45,29 @@ const { current = "home" } = Astro.props;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .profile-avatar {
+    display: inline-flex;
+    margin-bottom: 24px;
+    line-height: 0;
+    text-decoration: none;
+  }
+
+  /* the spacing sits on the link so only the photo itself is clickable */
+  .profile-avatar :global(.avatar) {
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 540px) {
+    .profile-avatar {
+      margin-bottom: 12px;
+    }
+  }
+
+  .profile-avatar:hover {
+    text-decoration: none;
+    opacity: 0.8;
   }
 
   .profile-name {

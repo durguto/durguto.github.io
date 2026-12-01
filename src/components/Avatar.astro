@@ -1,0 +1,33 @@
+---
+---
+
+<div class="avatar">
+  <img src="/images/avatar-112.jpg" srcset="/images/avatar-112.jpg 2x, /images/avatar-168.jpg 3x" alt="Oğuzhan Durgut" width="56" height="56" loading="eager" decoding="sync" fetchpriority="high" />
+</div>
+
+<style>
+  .avatar {
+    display: flex;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .avatar img {
+    display: block;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--muted);
+  }
+
+  :global(.post-mark) .avatar {
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 540px) {
+    .avatar {
+      margin-bottom: 12px;
+    }
+  }
+</style>

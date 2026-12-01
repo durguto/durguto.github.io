@@ -6,21 +6,23 @@
 
 <script is:inline>
   (function () {
-    if (typeof window !== "undefined") {
-      const isSystemColorSchemeDark = window.matchMedia(
-        "(prefers-color-scheme: dark)"
-      ).matches;
-      const storageTheme = sessionStorage.getItem("theme");
-      const themeColor = document.head.querySelector('meta[name="theme-color"]');
-      if (!storageTheme && isSystemColorSchemeDark) {
-        document.documentElement.classList.add("dark");
-        if (themeColor) themeColor.setAttribute("content", "#111111");
-      } else if (storageTheme === "dark") {
-        document.documentElement.classList.add("dark");
-        if (themeColor) themeColor.setAttribute("content", "#111111");
-      } else {
-        if (themeColor) themeColor.setAttribute("content", "#ffffff");
-      }
+    const root = document.documentElement;
+    const isSystemColorSchemeDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const storageTheme = sessionStorage.getItem("theme");
+    if (storageTheme === "dark" || (!storageTheme && isSystemColorSchemeDark)) {
+      root.classList.add("dark");
+    }
+
+    // browser chrome follows the page background
+    window.__syncThemeColor = function () {
+      const meta = document.head.querySelector('meta[name="theme-color"]');
+      const bg = getComputedStyle(root).getPropertyValue("--background").trim();
+      if (meta && bg) meta.setAttribute("content", bg);
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", window.__syncThemeColor);
+    } else {
+      window.__syncThemeColor();
     }
   })();
 </script>

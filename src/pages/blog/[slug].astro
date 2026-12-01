@@ -27,7 +27,7 @@ if (typeof slug !== "string") {
     throw Error(`slug should be string. Received: ${slug}`);
 }
 
-const { content, frontmatter } = await readOne({
+const { content, frontmatter, words } = await readOne({
     directory: "blog",
     slug,
     frontmatterSchema: blog,
@@ -39,7 +39,7 @@ const ogImageAbsoluteUrl =
         : undefined;
 ---
 
-<ContentLayout title={frontmatter.title} date={frontmatter.date}>
+<ContentLayout title={frontmatter.title} date={frontmatter.date} words={words}>
     <BlogPostMeta
         title={frontmatter.title}
         description={frontmatter.external ? undefined : frontmatter.description}
