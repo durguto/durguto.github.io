@@ -85,7 +85,7 @@ const { page } = Astro.props;
     const keepUp = () => {
       const room = window.innerHeight * 0.32;
       const below = window.innerHeight - prompt.getBoundingClientRect().bottom;
-      if (below < room) window.scrollBy({ top: room - below, behavior: "instant" as ScrollBehavior });
+      if (below < room) window.scrollBy({ top: room - below, behavior: "smooth" });
     };
     input.addEventListener("input", () => requestAnimationFrame(keepUp));
     // the cursor stays solid while you type and starts blinking once you stop
@@ -111,10 +111,14 @@ const { page } = Astro.props;
       const t = e.target as HTMLElement;
       if (t === input || t.closest("input, textarea, select, [contenteditable]")) return;
       if (e.key.length === 1 && e.key !== " ") {
+        // Put the first character in ourselves: it never gets lost, and the
+        // browser doesn't jump-scroll to show the caret, so we can glide there.
+        e.preventDefault();
         input.focus({ preventScroll: true });
-        // the focus adds room below the prompt (layouts.css); move there before the
-        // character lands, so the browser has nothing left to scroll
-        prompt.classList.add("focused");
+        prompt.classList.add("focused"); // adds room below the prompt (layouts.css)
+        const end = input.value.length;
+        input.setRangeText(e.key, end, end, "end");
+        fit();
         keepUp();
       }
     });
@@ -144,6 +148,19 @@ const { page } = Astro.props;
     input.addEventListener("keydown", async (e) => {
       if (busy) {
         e.preventDefault();
+        return;
+      }
+      // still gliding into view: type the character ourselves so the browser
+      // doesn't jump-scroll to the caret
+      if (
+        e.key.length === 1 &&
+        !e.ctrlKey && !e.metaKey && !e.altKey &&
+        prompt.getBoundingClientRect().bottom > window.innerHeight
+      ) {
+        e.preventDefault();
+        input.setRangeText(e.key, input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length, "end");
+        fit();
+        keepUp();
         return;
       }
       if (e.key === "Enter") {
