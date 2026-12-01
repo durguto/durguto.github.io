@@ -40,5 +40,7 @@ icons[48].save(pub / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)], append
 sized(180).save(pub / "apple-touch-icon.png", optimize=True)
 sized(192).save(pub / "android-chrome-192x192.png", optimize=True)
 sized(512).save(pub / "android-chrome-512x512.png", optimize=True)
+# Android adaptive icons crop to a circle/squircle: the photo is full-bleed, so it holds up
+sized(512).save(pub / "maskable-512x512.png", optimize=True)
 
 print("wrote avatar, favicons and app icons")
