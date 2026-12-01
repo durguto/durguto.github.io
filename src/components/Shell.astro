@@ -82,11 +82,22 @@ const { page } = Astro.props;
 
     // While typing, the prompt stays about a third up from the bottom of the
     // screen; the browser would otherwise scroll the caret to the very edge.
+    // Measured against the visible part of the screen, so on a phone the prompt
+    // lands above the on-screen keyboard rather than behind it.
     const keepUp = () => {
-      const room = window.innerHeight * 0.32;
-      const below = window.innerHeight - prompt.getBoundingClientRect().bottom;
+      const vv = window.visualViewport;
+      const visibleTop = vv ? vv.offsetTop : 0;
+      const visibleH = vv ? vv.height : window.innerHeight;
+      const room = visibleH * (visibleH < 500 ? 0.2 : 0.32);
+      const r = prompt.getBoundingClientRect();
+      const below = visibleTop + visibleH - r.bottom;
       if (below < room) window.scrollBy({ top: room - below, behavior: "smooth" });
+      else if (r.top < visibleTop) window.scrollBy({ top: r.top - visibleTop - visibleH / 3, behavior: "smooth" });
     };
+    // the keyboard opening shrinks the visible area: follow it
+    window.visualViewport?.addEventListener("resize", () => {
+      if (document.activeElement === input) keepUp();
+    });
     input.addEventListener("input", () => requestAnimationFrame(keepUp));
     // the cursor stays solid while you type and starts blinking once you stop
     let still = 0;
@@ -139,6 +150,7 @@ const { page } = Astro.props;
     input.addEventListener("focus", () => {
       prompt.classList.add("focused");
       toEnd();
+      requestAnimationFrame(keepUp);
     });
     input.addEventListener("blur", () => {
       prompt.classList.remove("focused");
