@@ -410,7 +410,10 @@ const { page } = Astro.props;
       if (avatar && getComputedStyle(avatar).position === "absolute") {
         const lineH = parseFloat(getComputedStyle(prompt).lineHeight) || 22;
         const spot = top + lineH + 6;
-        const shift = spot - avatar.getBoundingClientRect().top + delta;
+        // measure the photo, not its box: the photo is sticky, so once the page is
+        // scrolled it sits below the box top, and the box top would overshoot
+        const img = avatar.querySelector<HTMLElement>(".avatar") ?? avatar;
+        const shift = spot - img.getBoundingClientRect().top + delta;
         avatar.style.transition = `transform ${ms}ms ${ease}`;
         avatar.style.transform = `translateY(${shift}px)`;
       }
